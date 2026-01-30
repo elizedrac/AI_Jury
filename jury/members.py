@@ -3,8 +3,8 @@ import requests  # pyright: ignore[reportMissingModuleSource]
 from .base import JuryMember
 
 class OpenAIJuryMember(JuryMember):
-    def __init__(self, prompt: str) -> None:
-        super().__init__("openai", "OPENAI_API_KEY", initial_prompt=prompt)
+    def __init__(self, prompt: str, name: str) -> None:
+        super().__init__(name, "OPENAI_API_KEY", initial_prompt=prompt)
 
     def call_api(self, prompt: str) -> str:
         # check if api key is valid
@@ -42,15 +42,15 @@ class OpenAIJuryMember(JuryMember):
             return f"Error calling OpenAI API: {e}"
 
 class AnthropicJuryMember(JuryMember):
-    def __init__(self, prompt: str) -> None:
-        super().__init__("anthropic", "ANTHROPIC_API_KEY", initial_prompt=prompt)
+    def __init__(self, prompt: str, name: str) -> None:
+        super().__init__(name, "ANTHROPIC_API_KEY", initial_prompt=prompt)
 
     def call_api(self, prompt: str) -> str:
         raise NotImplementedError("Implement Anthropic API call here.")
 
 class GeminiJuryMember(JuryMember):
-    def __init__(self, prompt: str) -> None:
-        super().__init__("gemini", "GEMINI_API_KEY", initial_prompt=prompt)
+    def __init__(self, prompt: str, name: str) -> None:
+        super().__init__(name, "GEMINI_API_KEY", initial_prompt=prompt)
 
     def call_api(self, prompt: str) -> str:
         raise NotImplementedError("Implement Gemini API call here.")
