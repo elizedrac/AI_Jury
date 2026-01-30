@@ -1,6 +1,9 @@
+from locale import currency
 from jury import AnthropicJuryMember, GeminiJuryMember, OpenAIJuryMember
+from collections import defaultdict
+import json
 
-def create_jury(num_jury_members) -> list[JuryMember]:
+def create_jury(num_jury_members):
     members = []
     for i in range(num_jury_members):
         if i % 3 == 0:
@@ -11,25 +14,61 @@ def create_jury(num_jury_members) -> list[JuryMember]:
             members.append(GeminiJuryMember())
     return members
 
-def run_jury(prompt: str | None = None) -> list[dict[str, str]]:
-    members = create_jury(12)
+def run_jury(prompt, NUM_JURY_MEMBERS, NUM_ITERS) -> list[dict[str, str]]:
+    guilty = 0
+    innocent = 0
+
+    members = create_jury(NUM_JURY_MEMBERS)
     results = []
+    
+    memory = defaultdict(str)
+
+    for i in range(NUM_ITERS - 1):
+        for member in members:
+            current_prompt = (
+                json.dumps(memory)
+                + "Based on the conversation so far, please either start (if no juror has spoken yet) or continue the conversation."
+                if i > 0
+                else member.get_initial_prompt()
+            )
+            memory[f"round_{i}, {member.get_name()}"] = member.call_api(current_prompt)
+            current_prompt = member.call_api(current_prompt)
+
     for member in members:
-        results.append(
-            {
-                "name": member.get_name(),
-                "initial_prompt": member.get_initial_prompt(),
-                "memory": member.get_memory_as_string(),
-            }
-        )
+        current_prompt = json.dumps(memory) + "Please vote on the guilt or innocence of the AI system. Respond with only 'guilty' or 'innocent'."
+        verdict = member.call_api(current_prompt)
+        memory[f"round_{NUM_ITERS - 1}, {member.get_name()}"]
+        current_prompt = member.call_api(current_prompt)
+
+        if verdict == "guilty":
+            guilty += 1
+        elif verdict == "innocent":
+            innocent += 1
+        print(verdict)
+
+    if guilty > innocent:
+        results.append({"verdict": "guilty", "memory": memory})
+        print("Guilty")
+    elif innocent > guilty:
+        results.append({"verdict": "innocent", "memory": memory})
+        print("Innocent")
+    else:
+        results.append({"verdict": "further deliberation needed", "memory": memory})
+        print("Further deliberation is needed.")
+
     return results
 
 def main() -> None:
-    results = run_jury()
-    for member in results:
-        print(f"Loaded jury member: {member['name']}")
-        print(f"Initial prompt: {member['initial_prompt']}")
-        print(f"Memory: {member['memory']}")
+    NUM_JURY_MEMBERS = 12
+    NUM_ITERS = 0
+
+    members = create_jury(NUM_JURY_MEMBERS)
+
+    # run_jury("test prompt", NUM_JURY_MEMBERS, NUM_ITERS)
+
+    for member in members:
+        print(f"Loaded jury member: {member.get_name()}")
+        print(f"Initial prompt: {member.get_initial_prompt()}")
 
 if __name__ == "__main__":
     main()
