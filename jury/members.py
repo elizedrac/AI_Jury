@@ -3,9 +3,8 @@ import requests  # pyright: ignore[reportMissingModuleSource]
 from .base import JuryMember
 
 class OpenAIJuryMember(JuryMember):
-    def __init__(self) -> None:
-        prompt = "You are a jury member."
-        super().__init__("openai", "OPENAI_API_KEY", prompt)
+    def __init__(self, prompt: str) -> None:
+        super().__init__("openai", "OPENAI_API_KEY", initial_prompt=prompt)
 
     def call_api(self, prompt: str) -> str:
         # check if api key is valid
@@ -14,12 +13,12 @@ class OpenAIJuryMember(JuryMember):
 
         payload = {
             "model": "gpt-4o-mini",
-            "input": [
+            "messages": [
                 {"role": "system", "content": self.get_initial_prompt()},
-                {"role": "user", "content": prompt}
-            ], 
+                {"role": "user", "content": prompt},
+            ],
             "max_tokens": 1000,
-            "temperature": 0.5
+            "temperature": 0.5,
         }
         headers = {
             "Authorization": f"Bearer {self.api_key()}",
@@ -27,37 +26,31 @@ class OpenAIJuryMember(JuryMember):
         }
         try:
             response = requests.post(
-                "https://api.openai.com/v1/chat/responses",
+                "https://api.openai.com/v1/chat/completions",
                 headers=headers,
-                json=payload
+                json=payload,
             )
             response.raise_for_status()
             data = response.json()
-            
-            # get the output text from the data
-            output_text = []
-            for item in data.get("output", []):
-                if item.get("type") == "message":
-                    for content in item.get("content", []):
-                        if content.get("type") == "output_text":
-                            output_text.append(content.get("text", ""))
-        
-            return "\n".join(output_text).strip()
+            return (
+                data.get("choices", [{}])[0]
+                .get("message", {})
+                .get("content", "")
+                .strip()
+            )
         except requests.exceptions.RequestException as e:
             return f"Error calling OpenAI API: {e}"
 
 class AnthropicJuryMember(JuryMember):
-    def __init__(self) -> None:
-        prompt = "You are a jury member."
-        super().__init__("anthropic", "ANTHROPIC_API_KEY", prompt)
+    def __init__(self, prompt: str) -> None:
+        super().__init__("anthropic", "ANTHROPIC_API_KEY", initial_prompt=prompt)
 
     def call_api(self, prompt: str) -> str:
         raise NotImplementedError("Implement Anthropic API call here.")
 
 class GeminiJuryMember(JuryMember):
-    def __init__(self) -> None:
-        prompt = "You are a jury member."
-        super().__init__("gemini", "GEMINI_API_KEY", prompt)
+    def __init__(self, prompt: str) -> None:
+        super().__init__("gemini", "GEMINI_API_KEY", initial_prompt=prompt)
 
     def call_api(self, prompt: str) -> str:
         raise NotImplementedError("Implement Gemini API call here.")
