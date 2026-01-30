@@ -3,6 +3,12 @@ from jury import AnthropicJuryMember, GeminiJuryMember, OpenAIJuryMember
 from collections import defaultdict
 import json
 
+# Next steps:
+# - give character to each jury member -- connect each to initial propmt and name to maintain personality
+# - fix prompting
+# - add script somehow
+# - get other api keys
+
 def create_jury(num_jury_members):
     members = []
     names = ["Alice", "Bob", "Charlie", "David", "Eve", "Frank", "George", "Hannah", "Isaac", "Julia", "Kevin", "Liam", "Mason", "Nathan", "Oliver", "Patrick", "Quinn", "Ryan", "Samuel", "Thomas", "Uma", "Victoria", "William", "Xavier", "Yara", "Zachary"]
