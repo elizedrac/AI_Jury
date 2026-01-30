@@ -1,8 +1,18 @@
 from jury import AnthropicJuryMember, GeminiJuryMember, OpenAIJuryMember
 
+def create_jury(num_jury_members) -> list[JuryMember]:
+    members = []
+    for i in range(num_jury_members):
+        if i % 3 == 0:
+            members.append(OpenAIJuryMember())
+        elif i % 3 == 1:
+            members.append(AnthropicJuryMember())
+        else:
+            members.append(GeminiJuryMember())
+    return members
 
 def run_jury(prompt: str | None = None) -> list[dict[str, str]]:
-    members = [OpenAIJuryMember(), AnthropicJuryMember(), GeminiJuryMember()]
+    members = create_jury(12)
     results = []
     for member in members:
         results.append(
@@ -13,7 +23,6 @@ def run_jury(prompt: str | None = None) -> list[dict[str, str]]:
             }
         )
     return results
-
 
 def main() -> None:
     results = run_jury()
