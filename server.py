@@ -11,8 +11,9 @@ def index():
 
 class Jury(Resource):
     def get(self):
-        prompt = request.args.get("prompt")
-        return {"members": run_jury(prompt)}
+        num_members = request.args.get("num_members", type=int) or 3
+        num_iters = request.args.get("num_iters", type=int) or 2
+        return {"result": run_jury(num_members, num_iters)}
 
 api.add_resource(Jury, "/jury")
 

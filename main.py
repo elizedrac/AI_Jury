@@ -43,6 +43,7 @@ def run_jury(NUM_JURY_MEMBERS, NUM_ITERS) -> list[dict[str, str]]:
             )
             memory[f"round_{i}, {member.get_name()}"] = member.call_api(current_prompt)
             message = memory[f"round_{i}, {member.get_name()}"]
+            results.append({"round": i + 1, "member": member.get_name(), "message": message})
             print("messsage: ", message)
             print("--------------------------------")
 
@@ -55,16 +56,17 @@ def run_jury(NUM_JURY_MEMBERS, NUM_ITERS) -> list[dict[str, str]]:
         elif verdict == "innocent":
             innocent += 1
         print(f"Jury member {member.get_name()} votes: {verdict}")
+        results.append({"round": NUM_ITERS + 1, "member": member.get_name(), "verdict": verdict})
 
     print("Final verdict:")
     if guilty > innocent:
-        results.append({"verdict": "guilty", "memory": memory})
+        results.append({"final_verdict": "guilty"})
         print("Guilty")
     elif innocent > guilty:
-        results.append({"verdict": "innocent", "memory": memory})
+        results.append({"final_verdict": "innocent"})
         print("Innocent")
     else:
-        results.append({"verdict": "further deliberation needed", "memory": memory})
+        results.append({"final_verdict": "further deliberation needed"})
         print("Further deliberation is needed.")
 
     return results
