@@ -8,45 +8,111 @@
       body {
         font-family: Arial, Helvetica, sans-serif;
         padding: 24px;
+        background: #f7f7f8;
+        color: #1f2328;
       }
-      pre {
-        white-space: pre-wrap;
+      .card {
+        background: #fff;
+        border: 1px solid #e2e4e9;
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .row input {
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid #d0d7de;
+      }
+      .row button {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: none;
+        background: #0969da;
+        color: #fff;
+        cursor: pointer;
+      }
+      .row button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .verdict {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      .message {
+        padding: 10px 12px;
+        border-left: 4px solid #0969da;
+        background: #f6f8fa;
+        border-radius: 8px;
+        margin: 8px 0;
+      }
+      .message .meta {
+        font-size: 12px;
+        color: #57606a;
+        margin-bottom: 4px;
       }
     </style>
   </head>
   <body>
     <h1>AI Jury</h1>
     <form id="jury-form">
-      <input id="prompt" type="text" placeholder="Prompt (optional)" />
-      <button id="submit" type="submit">Run</button>
+      <div class="row">
+        <input id="num-members" type="number" min="1" placeholder="# of Jurors" />
+        <input id="num-iters" type="number" min="1" placeholder="# of Rounds" />
+        <button id="submit" type="submit">Run</button>
+      </div>
     </form>
-    <pre id="output">Loading...</pre>
+    <div id="output" class="card">Ready.</div>
 
     <script>
       const form = document.getElementById("jury-form");
-      const promptInput = document.getElementById("prompt");
+      const numMembersInput = document.getElementById("num-members");
+      const numItersInput = document.getElementById("num-iters");
       const output = document.getElementById("output");
       const submitButton = document.getElementById("submit");
 
       const render = (data) => {
-        if (!data || !data.members) {
-          output.textContent = "No data returned.";
+        if (!data || !data.result || !data.result.length) {
+          output.textContent = "No results returned.";
           return;
         }
-        const lines = [];
-        data.members.forEach((member) => {
-          lines.push(`Loaded jury member: ${member.name}`);
-          lines.push(`Initial prompt: ${member.initial_prompt || ""}`);
-          lines.push(`Memory: ${member.memory || ""}`);
-          lines.push("");
-        });
-        output.textContent = lines.join("\n").trim();
+        const messages = data.result.filter((item) => item.message);
+        const finalVerdict = data.result.find((item) => item.final_verdict);
+        const verdictText = finalVerdict
+          ? finalVerdict.final_verdict.toUpperCase()
+          : "PENDING";
+
+        const messageCards = messages
+          .map(
+            (entry) => `
+              <div class="message">
+                <div class="meta">Round ${entry.round} · ${entry.member}</div>
+                <div>${entry.message || ""}</div>
+              </div>
+            `
+          )
+          .join("");
+
+        output.innerHTML = `
+          <div class="verdict">Verdict: ${verdictText}</div>
+          ${messageCards || "<div>No messages yet.</div>"}
+        `;
       };
 
       const fetchJury = async () => {
         submitButton.disabled = true;
-        const prompt = promptInput.value.trim();
-        const query = prompt ? `?prompt=${encodeURIComponent(prompt)}` : "";
+        const numMembers = numMembersInput.value;
+        const numIters = numItersInput.value;
+        const query = `?num_members=${encodeURIComponent(
+          numMembers
+        )}&num_iters=${encodeURIComponent(numIters)}`;
         try {
           const response = await fetch(`/jury${query}`);
           const data = await response.json();
@@ -63,7 +129,6 @@
         fetchJury();
       });
 
-      fetchJury();
     </script>
   </body>
 </html>
