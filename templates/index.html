@@ -107,6 +107,7 @@
       };
 
       const fetchJury = async () => {
+        output.innerHTML = "Deliberating...";
         submitButton.disabled = true;
         const numMembers = numMembersInput.value;
         const numIters = numItersInput.value;
