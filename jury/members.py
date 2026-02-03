@@ -3,8 +3,8 @@ import requests  # pyright: ignore[reportMissingModuleSource]
 from .base import JuryMember
 
 class OpenAIJuryMember(JuryMember):
-    def __init__(self, prompt: str, name: str) -> None:
-        super().__init__(name, "OPENAI_API_KEY", initial_prompt=prompt)
+    def __init__(self, prompt: str, name: str, personality: str) -> None:
+        super().__init__(name, "OPENAI_API_KEY", initial_prompt=prompt, personality=personality)
 
     def call_api(self, prompt: str) -> str:
         # check if api key is valid
@@ -14,7 +14,7 @@ class OpenAIJuryMember(JuryMember):
         payload = {
             "model": "gpt-4o-mini",
             "messages": [
-                {"role": "system", "content": self.get_initial_prompt()},
+                {"role": "system", "content": "your name is " + self.get_name() + " and your personality can be described as " + self.get_personality() + ". "},
                 {"role": "user", "content": prompt},
             ],
             "max_tokens": 1000,
@@ -42,8 +42,8 @@ class OpenAIJuryMember(JuryMember):
             return f"Error calling OpenAI API: {e}"
 
 class AnthropicJuryMember(JuryMember):
-    def __init__(self, prompt: str, name: str) -> None:
-        super().__init__(name, "ANTHROPIC_API_KEY", initial_prompt=prompt)
+    def __init__(self, prompt: str, name: str, personality: str) -> None:
+        super().__init__(name, "ANTHROPIC_API_KEY", initial_prompt=prompt, personality=personality)
 
     def call_api(self, prompt: str) -> str:
         raise NotImplementedError("Implement Anthropic API call here.")
