@@ -14,7 +14,7 @@ def extract_atlas_text(pdf_path: str | Path) -> str:
     return "\n\n".join(pages)
 
 def load_atlas_text() -> str:
-    atlas_path = Path(__file__).resolve().parent / "Atlas.pdf"
+    atlas_path = Path(__file__).resolve().parent / "Atlas_Summary.pdf"
     return extract_atlas_text(atlas_path)
 
 
