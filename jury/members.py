@@ -1,6 +1,7 @@
 from __future__ import annotations
 import requests  # pyright: ignore[reportMissingModuleSource]
 from .base import JuryMember
+from google import genai
 
 class OpenAIJuryMember(JuryMember):
     def __init__(self, prompt: str, name: str, personality: str) -> None:
@@ -49,8 +50,23 @@ class AnthropicJuryMember(JuryMember):
         raise NotImplementedError("Implement Anthropic API call here.")
 
 class GeminiJuryMember(JuryMember):
-    def __init__(self, prompt: str, name: str) -> None:
-        super().__init__(name, "GEMINI_API_KEY", initial_prompt=prompt)
+    def __init__(self, prompt: str, name: str, personality: str) -> None:
+        super().__init__(name, "GEMINI_API_KEY", initial_prompt=prompt, personality=personality)
 
     def call_api(self, prompt: str) -> str:
-        raise NotImplementedError("Implement Gemini API call here.")
+        if not self.api_key():
+            return "API key is not valid"
+
+        client = genai.Client(api_key=self.api_key())
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            system_instruction=(
+                "your name is "
+                + self.get_name()
+                + " and your personality can be described as "
+                + self.get_personality()
+                + ". "
+            ),
+        )
+        return response.text or ""

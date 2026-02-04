@@ -7,7 +7,6 @@ from parse_atlas import load_atlas_text
 import random
 
 # Next steps:
-# - give character to each jury member 
 # - fix prompting
 # - get other api keys
 
