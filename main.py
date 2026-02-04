@@ -9,6 +9,7 @@ import random
 # Next steps:
 # - fix prompting
 # - get other api keys
+# - one by one index.html version
 
 def create_jury(num_jury_members):
     members = []

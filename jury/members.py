@@ -58,15 +58,15 @@ class GeminiJuryMember(JuryMember):
             return "API key is not valid"
 
         client = genai.Client(api_key=self.api_key())
+        system_text = (
+            "your name is "
+            + self.get_name()
+            + " and your personality can be described as "
+            + self.get_personality()
+            + ". "
+        )
         response = client.models.generate_content(
             model="gemini-2.5-flash",
-            contents=prompt,
-            system_instruction=(
-                "your name is "
-                + self.get_name()
-                + " and your personality can be described as "
-                + self.get_personality()
-                + ". "
-            ),
+            contents=system_text + "\n\n" + prompt,
         )
         return response.text or ""
