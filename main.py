@@ -8,7 +8,6 @@ import random
 
 # Next steps:
 # - fix prompting
-# - get other api keys
 # - one by one index.html version
 
 def create_jury(num_jury_members):
@@ -29,13 +28,12 @@ def create_jury(num_jury_members):
     prompt = prompt + proceedings
     for i in range(num_jury_members):
         rand = random.randint(0, len(names) - 1)
-        members.append(OpenAIJuryMember(prompt = prompt, name = names[rand], personality = personalities[rand % len(personalities)]))
-        # if i % 3 == 0:
-        #     members.append(OpenAIJuryMember(prompt = prompt))
-        # elif i % 3 == 1:
-        #     members.append(AnthropicJuryMember(prompt = prompt))
-        # else:
-        #     members.append(GeminiJuryMember(prompt = prompt))
+        if i % 3 == 0:
+            members.append(OpenAIJuryMember(prompt = prompt, name = names[rand], personality = personalities[rand % len(personalities)]))
+        elif i % 3 == 1:
+            members.append(AnthropicJuryMember(prompt = prompt, name = names[rand], personality = personalities[rand % len(personalities)]))
+        else:
+            members.append(GeminiJuryMember(prompt = prompt, name = names[rand], personality = personalities[rand % len(personalities)]))
     return members
 
 # function for running the jury all at once
@@ -70,9 +68,9 @@ def run_jury(NUM_JURY_MEMBERS, NUM_ITERS) -> list[dict[str, str]]:
         current_prompt = json.dumps(memory) + "Please vote on the guilt or innocence of the AI system. Respond with only 'guilty' or 'innocent'."
         verdict = member.call_api(current_prompt)
 
-        if verdict == "guilty":
+        if verdict.lower() == "guilty":
             guilty += 1
-        elif verdict == "innocent":
+        elif verdict.lower() == "innocent":
             innocent += 1
         print(f"Jury member {member.get_name()} votes: {verdict}")
         results.append({"round": NUM_ITERS + 1, "member": member.get_name(), "verdict": verdict})
@@ -127,9 +125,9 @@ def get_final_verdict(verdicts: list[str]) -> str:
     guilty = 0
     innocent = 0
     for verdict in verdicts:
-        if verdict == "guilty":
+        if verdict.lower() == "guilty":
             guilty += 1
-        elif verdict == "innocent":
+        elif verdict.lower() == "innocent":
             innocent += 1
     if guilty > innocent:
         print("Guilty")
@@ -142,7 +140,7 @@ def get_final_verdict(verdicts: list[str]) -> str:
         return "Further deliberation needed"
 
 def main() -> None:
-    NUM_JURY_MEMBERS = 2
+    NUM_JURY_MEMBERS = 3
     NUM_ITERS = 2
 
     memory, members, results = initialization(NUM_JURY_MEMBERS)

@@ -47,7 +47,29 @@ class AnthropicJuryMember(JuryMember):
         super().__init__(name, "ANTHROPIC_API_KEY", initial_prompt=prompt, personality=personality)
 
     def call_api(self, prompt: str) -> str:
-        raise NotImplementedError("Implement Anthropic API call here.")
+        if not self.api_key():
+            return "API key is not valid"
+
+        payload = {
+            "model": "claude-sonnet-4-20250514",
+            "max_tokens": 1024,
+            "system": "your name is " + self.get_name() + " and your personality can be described as " + self.get_personality() + ". ",
+            "messages": [
+                {"role": "user", "content": prompt},
+            ],
+        }
+        headers = {
+            "x-api-key": self.api_key(),
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        }
+        try:
+            response = requests.post("https://api.anthropic.com/v1/messages", headers=headers, json=payload)
+            response.raise_for_status()
+            data = response.json()
+            return data.get("content", [{}])[0].get("text", "").strip()
+        except requests.exceptions.RequestException as e:
+            return f"Error calling Anthropic API: {e}"     
 
 class GeminiJuryMember(JuryMember):
     def __init__(self, prompt: str, name: str, personality: str) -> None:
