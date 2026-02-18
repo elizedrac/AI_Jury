@@ -38,3 +38,8 @@ htmlcov/
 # Caches/Temp
 .cache/
 tmp/
+
+# Atlas files
+Atlas_Summary.pdf
+Atlas.pdf
+
