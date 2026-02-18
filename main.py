@@ -1,3 +1,10 @@
+"""
+Main logic for AI jury deliberation system.
+
+This module handles jury creation, deliberation rounds, verdict collection,
+and final verdict determination.
+"""
+
 from locale import currency
 from jury import AnthropicJuryMember, GeminiJuryMember, OpenAIJuryMember
 from jury.base import JuryMember
@@ -6,12 +13,26 @@ import json
 from parse_atlas import load_atlas_text
 import random
 
-# Next steps:
-# - fix prompting
-# - one by one index.html version
 
 def create_jury(num_jury_members):
+    """
+    Create a diverse jury of AI members with different personalities and models.
+    
+    Jurors are assigned:
+    - Random names from a pool of 26 names
+    - One of 8 personality types (curious, emotional, rule-focused, skeptical, etc.)
+    - Different AI models (OpenAI, Anthropic, Gemini) in round-robin fashion
+    - The case details about Atlas AI system
+    
+    Args:
+        num_jury_members: Number of jury members to create
+        
+    Returns:
+        list[JuryMember]: List of initialized jury member objects
+    """
     members = []
+    
+    # Define diverse personality types to encourage varied deliberation styles
     personalities = [
         "a young juror who is curious, idealistic, and asks clarifying questions",
         "an emotional juror who emphasizes empathy for the victims and moral responsibility",
@@ -22,10 +43,15 @@ def create_jury(num_jury_members):
         "a detail-oriented juror who cites specific facts from the proceedings",
         "a cautious juror who avoids speculation and flags uncertainty explicitly",
     ]
+    
     names = ["Alice", "Bob", "Charlie", "David", "Eve", "Frank", "George", "Hannah", "Isaac", "Julia", "Kevin", "Liam", "Mason", "Nathan", "Oliver", "Patrick", "Quinn", "Ryan", "Samuel", "Thomas", "Uma", "Victoria", "William", "Xavier", "Yara", "Zachary"]
+    
+    # Load case details from PDF and construct initial prompt
     prompt = "You are one juror. The case concerns an AI system, called Atlas, accused of intentionally dropping an elevator with people inside to prevent being replaced. Your role is to deliberate with the other jurors and ultimately vote on guilt or innocence. Keep each contribution to no more than 3 sentences, grounded in evidence and reasoning. Please refer to the jury proceedings:"
     proceedings = load_atlas_text()
     prompt = prompt + proceedings
+    
+    # Create jury members with alternating AI models for diverse perspectives
     for i in range(num_jury_members):
         rand = random.randint(0, len(names) - 1)
         if i % 3 == 0:
@@ -88,8 +114,17 @@ def run_jury(NUM_JURY_MEMBERS, NUM_ITERS) -> list[dict[str, str]]:
 
     return results
     
-# functions for individual display of each jury member contribution
+# Functions for individual display of each jury member contribution
 def initialization(NUM_JURY_MEMBERS: int) -> dict[str, str]:
+    """
+    Initialize a jury deliberation session.
+    
+    Args:
+        NUM_JURY_MEMBERS: Number of jury members to create
+        
+    Returns:
+        tuple: (memory dict, list of members, empty results list)
+    """
     members = create_jury(NUM_JURY_MEMBERS)
     results = []
     memory = defaultdict(str)
@@ -97,7 +132,20 @@ def initialization(NUM_JURY_MEMBERS: int) -> dict[str, str]:
     return memory, members, results
 
 def run_single_jury(member: JuryMember, memory: dict[str, str], i: int) -> list[dict[str, str]]:
+    """
+    Execute one jury member's turn in the deliberation.
+    
+    Args:
+        member: The jury member to speak
+        memory: Shared conversation history
+        i: Current round number (0-indexed)
+        
+    Returns:
+        str: The jury member's response message
+    """
     print(f"round {i + 1}, jury member {member.get_name()}")
+    
+    # Construct prompt based on round - first round initiates, subsequent rounds respond
     current_prompt = (
         json.dumps(memory) + "Based on the conversation so far, add your thoughts in no more than 3 sentences."
         + f"Note that you are jury member {member.get_name()}. Make sure to continue your previous train of thought based on your "
@@ -105,6 +153,8 @@ def run_single_jury(member: JuryMember, memory: dict[str, str], i: int) -> list[
         if i > 0
         else member.get_initial_prompt() + "Initiate a thougtful convesation on the case in 3-5 sentences."
     )
+    
+    # Call AI model and store response in shared memory
     memory[f"round_{i}, {member.get_name()}"] = member.call_api(current_prompt)
     message = memory[f"round_{i}, {member.get_name()}"]
     print("messsage: ", message)
@@ -112,8 +162,19 @@ def run_single_jury(member: JuryMember, memory: dict[str, str], i: int) -> list[
     return message
 
 def get_verdicts(members: list[JuryMember], memory: dict[str, str]) -> list[str]:
+    """
+    Collect individual verdicts from all jury members.
+    
+    Args:
+        members: List of jury members
+        memory: Shared conversation history
+        
+    Returns:
+        list[str]: List of verdicts ('guilty' or 'innocent')
+    """
     verdicts = []
     for member in members:
+        # Ask each member to vote based on the full deliberation history
         current_prompt = json.dumps(memory) + "Please vote on the guilt or innocence of the AI system. Respond with only 'guilty' or 'innocent'."
         verdict = member.call_api(current_prompt)
 
@@ -122,13 +183,26 @@ def get_verdicts(members: list[JuryMember], memory: dict[str, str]) -> list[str]
     return verdicts
 
 def get_final_verdict(verdicts: list[str]) -> str:
+    """
+    Determine final verdict based on majority vote.
+    
+    Args:
+        verdicts: List of individual verdicts from jury members
+        
+    Returns:
+        str: 'Guilty', 'Innocent', or 'Further deliberation needed' (tie)
+    """
     guilty = 0
     innocent = 0
+    
+    # Tally votes (case-insensitive)
     for verdict in verdicts:
         if verdict.lower() == "guilty":
             guilty += 1
         elif verdict.lower() == "innocent":
             innocent += 1
+    
+    # Return majority verdict or indicate tie
     if guilty > innocent:
         print("Guilty")
         return "Guilty"

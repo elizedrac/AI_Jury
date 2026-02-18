@@ -1,14 +1,32 @@
+"""
+Jury member implementations using different AI model APIs.
+
+This module defines jury members powered by OpenAI, Anthropic, and Gemini models.
+Each member has a name, personality, and calls their respective API for responses.
+"""
+
 from __future__ import annotations
 import requests  # pyright: ignore[reportMissingModuleSource]
 from .base import JuryMember
 from google import genai
 
+
 class OpenAIJuryMember(JuryMember):
+    """Jury member powered by OpenAI's GPT-4o-mini model."""
+    
     def __init__(self, prompt: str, name: str, personality: str) -> None:
         super().__init__(name, "OPENAI_API_KEY", initial_prompt=prompt, personality=personality)
 
     def call_api(self, prompt: str) -> str:
-        # check if api key is valid
+        """
+        Call OpenAI API to generate jury member's response.
+        
+        Args:
+            prompt: The deliberation prompt including conversation history
+            
+        Returns:
+            str: The model's response or error message
+        """
         if not self.api_key():
             return "API key is not valid"
 
@@ -42,11 +60,23 @@ class OpenAIJuryMember(JuryMember):
         except requests.exceptions.RequestException as e:
             return f"Error calling OpenAI API: {e}"
 
+
 class AnthropicJuryMember(JuryMember):
+    """Jury member powered by Anthropic's Claude Sonnet 4 model."""
+    
     def __init__(self, prompt: str, name: str, personality: str) -> None:
         super().__init__(name, "ANTHROPIC_API_KEY", initial_prompt=prompt, personality=personality)
 
     def call_api(self, prompt: str) -> str:
+        """
+        Call Anthropic API to generate jury member's response.
+        
+        Args:
+            prompt: The deliberation prompt including conversation history
+            
+        Returns:
+            str: The model's response or error message
+        """
         if not self.api_key():
             return "API key is not valid"
 
@@ -71,11 +101,23 @@ class AnthropicJuryMember(JuryMember):
         except requests.exceptions.RequestException as e:
             return f"Error calling Anthropic API: {e}"     
 
+
 class GeminiJuryMember(JuryMember):
+    """Jury member powered by Google's Gemini 2.5 Flash model."""
+    
     def __init__(self, prompt: str, name: str, personality: str) -> None:
         super().__init__(name, "GEMINI_API_KEY", initial_prompt=prompt, personality=personality)
 
     def call_api(self, prompt: str) -> str:
+        """
+        Call Gemini API to generate jury member's response.
+        
+        Args:
+            prompt: The deliberation prompt including conversation history
+            
+        Returns:
+            str: The model's response or error message
+        """
         if not self.api_key():
             return "API key is not valid"
 

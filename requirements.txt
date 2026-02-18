@@ -1,5 +1,6 @@
 requests==2.32.3
 flask
 flask-restful
+flask-cors
 pypdf
 google-genai
